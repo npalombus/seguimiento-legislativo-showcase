@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# PyCharm
+.idea/
+
+# Distribution
+dist/
+build/
+*.spec
+
+# Excel data files (never commit real data) — sample is the one exception
+*.xlsx
+*.xls
+!sample_tracker.xlsx
+
+# Backups created by the app
+*respaldo*
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
