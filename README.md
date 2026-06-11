@@ -6,8 +6,7 @@ A desktop application that automates legislative bill tracking for a chamber of 
 
 ## Demo
 
-<!-- DEMO GIF PLACEHOLDER — record: select sample_tracker.xlsx → Actualizar Planilla → change summary scrolls in log -->
-*Demo GIF coming soon.*
+![Demo](assets/demo/demo.gif)
 
 ## Architecture
 
