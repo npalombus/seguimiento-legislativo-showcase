@@ -2,7 +2,7 @@
 senado_core.py
 ==============
 Seguimiento Legislativo
-Motor Principal (Conexión API y Parseo XML)
+Fase 1: Motor Principal (Conexión API y Parseo XML)
 
 Obtiene el estado legislativo actual desde el servicio de
 datos abiertos del Senado de Chile (XML).
@@ -172,11 +172,10 @@ def fetch_all_bills(boletin_list: list) -> list:
 if __name__ == "__main__":
     print("\n" + "=" * 65)
     print("  Seguimiento Legislativo")
-    print("  Diagnóstico del Motor Principal")
+    print("  Fase 1: Diagnóstico del Motor Principal")
     print(f"  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 65 + "\n")
 
-    # Boletines públicos de ejemplo (cualquier boletín válido funciona)
     BOLETINES = [
         "14260-13",
         "15480-25",

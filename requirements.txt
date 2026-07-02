@@ -1,5 +1,6 @@
 requests==2.32.3
 openpyxl==3.1.5
-customtkinter==5.2.2
-pillow==12.2.0
+pywebview==6.2.1
+pythonnet==3.1.0 ; sys_platform == "win32"   # backend WebView2 de pywebview en Windows
+pillow==12.2.0                               # solo para convertir el icono PNG -> ICO en el build
 pyinstaller==6.20.0

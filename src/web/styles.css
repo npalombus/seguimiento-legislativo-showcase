@@ -1,0 +1,1527 @@
+/* =========================================================================
+   styles.css
+   ==========
+   Seguimiento Legislativo (pywebview)
+   Capa visual COMPLETA del esqueleto de index.html (archivo 1).
+
+   Organización:
+     1.  Reset y base
+     2.  Fuentes (@font-face)
+     3.  Variables de tema (oscuro = por defecto / héroe, claro)
+     4.  Acentos, radios y gradientes (no dependen del tema)
+     5.  Orbes ambientales
+     6.  Tratamiento glass
+     7.  Layout: app shell + pantallas
+     8.  Encabezado
+     9.  Fila de archivo
+     10. Tiles (tarjetas de conteo)
+     11. Progreso
+     12. Actividad: feed, pills, filas de error
+     13. CTA
+     14. Detalles + log
+     15. Pantalla de resumen
+     16. Menú desplegable + segmentados
+     17. Splash
+     18. Animaciones (keyframes)
+     19. Accesibilidad (prefers-reduced-motion)
+
+   El tema se cambia alternando UNA clase en <body>: .theme-dark / .theme-light.
+   Sin clase, el valor por defecto ya es oscuro (el modo héroe).
+   Las clases de contenido dinámico (.feed-row, .pill, .error-row, .change-card,
+   etc.) las genera app.js (archivo 3); aquí quedan definidas para que las use.
+   ========================================================================= */
+
+
+:root {
+  /* Respaldo para que la barra de scroll nunca quede sin color (evita la
+     barra blanca del SO si el tema aún no se aplicó al <body>). Los temas
+     en <body> sobrescriben estos valores normalmente. */
+  --scroll-thumb: rgba(255, 255, 255, 0.14);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.24);
+}
+
+
+/* -------------------------------------------------------------------------
+   1. RESET Y BASE
+   ------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-weight: 400;
+  background-color: var(--bg);
+  color: var(--txt);
+  overflow: hidden;                 /* la ventana es fija; el scroll vive en .screen */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+
+  /* §4: crossfade de tema a .6s sobre fondo y texto */
+  transition: background-color 0.6s ease, color 0.6s ease;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+
+/* -------------------------------------------------------------------------
+   2. FUENTES
+   ------------------------------------------------------------------------- */
+/* Los .woff2 todavía no existen: se copian a fonts/ antes del build.
+   Las reglas ya son correctas. Inter para la UI; JetBrains Mono solo
+   para el log y el texto crudo de error. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("fonts/Inter-Light.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/Inter-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/Inter-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/Inter-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/JetBrainsMono-Regular.woff2") format("woff2");
+}
+
+
+/* -------------------------------------------------------------------------
+   3. VARIABLES DE TEMA
+   ------------------------------------------------------------------------- */
+/* Por defecto (sin clase en body) = OSCURO, el modo héroe. */
+
+body,
+body.theme-dark {
+  --bg:            #080B22;                       /* fondo oscuro de la spec */
+  --txt:           #EAECF7;
+  --txt-muted:     #969DC2;
+
+  --glass:         rgba(20, 26, 64, 0.55);        /* relleno glass navy translúcido */
+  --glass-border:  rgba(255, 255, 255, 0.08);
+  --glass-hover:   rgba(28, 35, 80, 0.66);
+  --blur:          30px;                          /* glass más profundo en oscuro */
+
+  --seg-track:     rgba(255, 255, 255, 0.06);
+  --orb-opacity:   0.55;                          /* orbes más vivos en oscuro */
+
+  --log-bg:        rgba(4, 6, 20, 0.55);
+  --shadow:        0 18px 48px rgba(0, 0, 0, 0.45);
+  --tile-num:      #FFFFFF;
+
+  /* tintes de error (tema oscuro) */
+  --err-bg:        rgba(255, 51, 85, 0.12);
+  --err-border:    rgba(255, 51, 85, 0.28);
+  --err-text:      #FF6B82;
+
+  /* pills */
+  --pill-neutral-bg:  rgba(255, 255, 255, 0.10);
+  --pill-neutral-txt: #EAECF7;
+  --pill-muted-bg:    rgba(255, 255, 255, 0.05);
+  --pill-muted-txt:   #969DC2;
+
+  /* scrollbars: astilla translúcida, MENOS opaca que los paneles glass */
+  --scroll-thumb:       rgba(255, 255, 255, 0.14);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.24);
+}
+
+body.theme-light {
+  --bg:            #F4F5F8;
+  --txt:           #0A0F3D;
+  --txt-muted:     #5B6188;
+
+  --glass:         rgba(255, 255, 255, 0.66);
+  --glass-border:  rgba(10, 15, 61, 0.08);
+  --glass-hover:   rgba(255, 255, 255, 0.82);
+  --blur:          13px;                           /* glass más sutil en claro */
+
+  --seg-track:     rgba(10, 15, 61, 0.05);
+  --orb-opacity:   0.22;                           /* orbes discretos en claro */
+
+  --log-bg:        rgba(10, 15, 61, 0.04);
+  --shadow:        0 18px 44px rgba(10, 15, 61, 0.12);
+  --tile-num:      #0A0F3D;
+
+  --err-bg:        #FFE5EA;
+  --err-border:    rgba(255, 51, 85, 0.22);
+  --err-text:      #E81F45;
+
+  --pill-neutral-bg:  rgba(10, 15, 61, 0.07);
+  --pill-neutral-txt: #0A0F3D;
+  --pill-muted-bg:    rgba(10, 15, 61, 0.04);
+  --pill-muted-txt:   #5B6188;
+
+  /* scrollbars (modo claro) */
+  --scroll-thumb:       rgba(20, 27, 69, 0.18);
+  --scroll-thumb-hover: rgba(20, 27, 69, 0.30);
+}
+
+
+/* -------------------------------------------------------------------------
+   4. ACENTOS, RADIOS Y GRADIENTES (no dependen del tema)
+   ------------------------------------------------------------------------- */
+
+:root {
+  --red:      #FF3355;
+  --red-2:    #E81F45;
+  --red-grad: linear-gradient(135deg, #FF3355 0%, #E81F45 100%);
+  --navy:     #0A0F3D;
+  --green:    #4FD08A;                 /* ÚNICO verde: escudo de tranquilidad de error */
+
+  --mono: "JetBrains Mono", "Consolas", "Menlo", monospace;
+
+  /* radios (spec §3) */
+  --r-window: 26px;
+  --r-tile:   18px;
+  --r-row:    15px;
+  --r-card:   14px;
+  --r-cta:    16px;
+  --r-btn:    11px;                    /* botones de archivo / menú */
+  --r-pill:   20px;                    /* píldoras: totalmente redondeadas */
+  --r-menu:   18px;
+  --r-seg:    10px;
+  --r-glide:  7px;
+}
+
+
+/* -------------------------------------------------------------------------
+   5. ORBES AMBIENTALES
+   ------------------------------------------------------------------------- */
+/* 3 círculos difuminados (blur 72px) detrás de todo. Opacidad por --orb-opacity,
+   que el tema transiciona a .6s. */
+
+.orb {
+  position: fixed;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: var(--orb-opacity);
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.orb-1 {                                /* rosa, arriba a la izquierda */
+  background: #FF3B6B;
+  top: -160px;
+  left: -120px;
+}
+.orb-2 {                                /* índigo, abajo a la derecha */
+  background: #3A4DFF;
+  bottom: -180px;
+  right: -140px;
+}
+.orb-3 {                                /* violeta, centro-derecha */
+  background: #8A4BFF;
+  top: 38%;
+  right: -200px;
+}
+
+
+/* -------------------------------------------------------------------------
+   6. TRATAMIENTO GLASS
+   ------------------------------------------------------------------------- */
+
+.glass {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4);
+  backdrop-filter: blur(var(--blur)) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  /* el cambio de tema atenúa relleno y borde a .6s */
+  transition: background-color 0.6s ease, border-color 0.6s ease;
+}
+
+
+/* -------------------------------------------------------------------------
+   7. LAYOUT: APP SHELL + PANTALLAS
+   ------------------------------------------------------------------------- */
+
+.app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 648px;
+  height: calc(100vh - 32px);
+  max-height: 588px;
+  border-radius: var(--r-window);
+  box-shadow: var(--shadow);
+  overflow: hidden;                     /* recorta el desliz translateX de las pantallas */
+}
+
+/* Las dos pantallas ocupan el mismo espacio para cruzarse limpio (spec §4). */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  overflow-y: auto;
+
+  opacity: 0;
+  transform: translateX(32px);          /* entra desde la derecha */
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.screen.is-active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+/* Pantalla saliente: se desliza a la izquierda (spec §4). */
+.screen.is-leaving {
+  opacity: 0;
+  transform: translateX(-26px);
+  pointer-events: none;
+}
+
+
+/* -------------------------------------------------------------------------
+   8. ENCABEZADO
+   ------------------------------------------------------------------------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dot {                                  /* punto rojo de marca */
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red-grad);
+  flex-shrink: 0;
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.15;
+}
+
+.subtitle {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--txt-muted);
+  margin-top: 2px;
+}
+
+.menu-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-btn);
+  font-size: 17px;
+  color: var(--txt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.6s ease, border-color 0.6s ease, transform 0.15s ease;
+}
+.menu-btn:hover {
+  background-color: var(--glass-hover);
+}
+.menu-btn:active {
+  transform: scale(0.94);
+}
+
+
+/* -------------------------------------------------------------------------
+   9. FILA DE ARCHIVO
+   ------------------------------------------------------------------------- */
+
+.file-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: var(--r-btn);
+  padding: 11px 14px;
+  font-size: 13px;
+  color: var(--txt-muted);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* cuando hay archivo seleccionado app.js añade .has-file -> texto pleno */
+.file-name.has-file {
+  color: var(--txt);
+}
+
+.btn {
+  border-radius: var(--r-btn);
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--txt);
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.6s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+.btn:hover {
+  background-color: var(--glass-hover);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* Flujo de CHIPS para agregar boletines (markup en #screen-main). Reusa el
+   vocabulario visual existente: el radio de .pill, el @keyframes pulse del
+   punto "procesando" y las MISMAS transiciones de despliegue, para que los
+   tres drop-downs (confirmación, rechazo y banner de error) se plieguen
+   idéntico. No altera ninguna regla existente. */
+
+/* (1) contenedor de chips: fila que envuelve. Sin chips no agrega separación. */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* (sin margin-top aquí: ahora el chip lo lleva en .is-in, así colapsa CON el chip
+   y no deja un salto de 10px al quitar el último). */
+
+/* (2) el chip: toma el look de .pill (radio/peso) como clase propia, SIN tocar
+   .pill. Entra "slide and settle" (.is-in) y sale encogiendo (.is-out). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  /* Nace colapsado (cero huella) hasta validarse: un rechazo instantáneo no empuja el layout. */
+  max-width: 0;
+  max-height: 0;
+  padding: 0;
+  margin: 0;
+  border-width: 0;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: transform 0.46s cubic-bezier(0.22, 0.61, 0.36, 1),
+              opacity 0.35s ease,
+              max-width 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+              max-height 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+              padding 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+              margin 0.4s ease,
+              border-width 0.2s ease;
+}
+.chip.is-in {
+  max-width: 320px;
+  max-height: 44px;
+  padding: 5px 9px 5px 12px;
+  margin-top: 10px;
+  border-width: 1px;
+  opacity: 1;
+  transform: translateY(0);
+}
+.chip.is-out {
+  max-width: 0;
+  max-height: 0;
+  padding: 0;
+  margin: 0;
+  border-width: 0;
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+/* (3) punto de estado dentro del chip (8px) */
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  /* flip ámbar->verde suave al validar (pulse no anima background, no pelea con esto) */
+  transition: background-color 0.25s ease;
+}
+.chip-dot.is-checking {
+  background: #EF9F27;                           /* ámbar: validando contra la API */
+  animation: pulse 1.4s ease-in-out infinite;    /* MISMO pulso que .is-procesando */
+}
+.chip-dot.is-valid {
+  background: #4FD08A;                            /* verde: válido (sin animación) */
+}
+
+/* (4) botón × para quitar el chip */
+.chip-x {
+  color: var(--txt-muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  transition: color 0.2s ease;
+}
+.chip-x:hover {
+  color: var(--txt);
+}
+
+/* (5) drop-down de rechazo: el look (tinte de error/padding/radio) va inline en
+   el HTML; aquí solo la transición de despliegue (padding/margin se animan
+   porque max-height:0 no los comprime). */
+.chip-reject {
+  /* display/align-items viven AQUÍ (ya no inline) para que la regla
+     .chip-reject:not(.is-shown){display:none} pueda sacarlo de flujo sin !important. */
+  display: flex;
+  align-items: center;
+  /* Anula el borde/fondo inline cuando está colapsado: sin chrome en estado
+     oculto. Solo se pintan con .is-shown (lo agrega app.js al mostrar). */
+  border-color: transparent !important;
+  background: transparent !important;
+  transition: max-height 0.4s cubic-bezier(0.3, 0.8, 0.3, 1),
+              opacity 0.35s ease,
+              padding 0.4s cubic-bezier(0.3, 0.8, 0.3, 1),
+              margin 0.4s ease,
+              background 0.35s ease,
+              border-color 0.35s ease;
+}
+/* Revelado: recupera el tinte de error (borde + fondo) que el inline define. */
+.chip-reject.is-shown {
+  border-color: var(--err-border) !important;
+  background: var(--err-bg) !important;
+}
+/* Sin regla display:none aquí: ahora app.js gestiona display (flex al mostrar,
+   none tras la transición de cierre vía afterTransition) para que la apertura y el
+   cierre ANIMEN y, aun así, no quede el gap:14px de .screen cuando está colapsado. */
+
+/* (6) fila de botones de envío (oculta inline hasta que app.js la muestre).
+   Los dos botones comparten ancho; flex:1 1 0 neutraliza el width:100% y el
+   flex-shrink:0 de .cta DENTRO de esta fila (no modifica la regla .cta). */
+.chip-actions {
+  display: flex;
+  gap: 10px;
+  /* dentro del grid-stack #cta-slot: sin margen propio (la celda lo posiciona);
+     oculto por defecto, entra deslizando cuando hay chips. */
+  margin-top: 0;
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.35s ease,
+              transform 0.46s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.chip-actions .btn {
+  flex: 1 1 0;
+}
+
+/* Grid-stack del CTA: #btn-actualizar y #chip-actions comparten UNA celda, así
+   uno cede su lugar al otro sin saltos. Sin margen: hereda la posición que el
+   CTA ya tenía en la sección. */
+.cta-slot {
+  display: grid;
+}
+.cta-slot > * {
+  grid-area: 1 / 1;
+}
+/* Con chips en cola, el CTA se desvanece y los dos botones ocupan su lugar. */
+.cta-slot.tiene-chips #chip-actions {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.cta-slot.tiene-chips #btn-actualizar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* (7) banner de error principal (app.js lo construye con cssText inline): se
+   pre-coloca la transición de despliegue y la clase opt-in .is-collapsed que
+   app.js alternará en el próximo pase. No cambia su apariencia actual. */
+#error-banner {
+  max-height: 200px;   /* tope real (no 'none'): da un extremo interpolable para que la transición de cierre/apertura sí anime (none↔0 no se puede animar). 200px > la altura real del banner. */
+  transition: max-height 0.42s cubic-bezier(0.3, 0.8, 0.3, 1),
+              opacity 0.35s ease;
+}
+#error-banner.is-collapsed {
+  max-height: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+}
+
+
+/* -------------------------------------------------------------------------
+   10. TILES (TARJETAS DE CONTEO)
+   ------------------------------------------------------------------------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.tile {
+  border-radius: var(--r-tile);
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  /* elevación al hover (spec §4) */
+  transition: background-color 0.6s ease, border-color 0.6s ease,
+              transform 0.2s ease, box-shadow 0.2s ease;
+}
+.tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+}
+
+.tile-num {
+  font-weight: 500;
+  font-size: 33px;                      /* rango 32–34 */
+  letter-spacing: -1.1px;
+  line-height: 1;
+  color: var(--tile-num);
+  font-variant-numeric: tabular-nums;   /* el count-up (JS) no salta de ancho */
+}
+
+.tile-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--txt-muted);
+  text-align: center;
+}
+
+/* tile de errores: número en rojo */
+.tile-error .tile-num {
+  color: var(--red);
+}
+
+
+/* -------------------------------------------------------------------------
+   11. PROGRESO
+   ------------------------------------------------------------------------- */
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Espaciador invisible a la izquierda que iguala el ancho del contador de la
+   derecha (.progress-count min-width:48px), para que la barra quede centrada
+   y no pegada a la izquierda. */
+.progress::before {
+  content: "";
+  min-width: 48px;
+  flex-shrink: 0;
+}
+
+.progress-track {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--seg-track);
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--red-grad);
+  transition: width 0.2s ease;          /* spec §4: ancho a .2s */
+}
+
+.progress-count {
+  font-size: 12px;
+  color: var(--txt-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+  text-align: right;
+}
+
+
+/* -------------------------------------------------------------------------
+   12. ACTIVIDAD: SECCIÓN, FEED, PILLS, FILAS DE ERROR
+   ------------------------------------------------------------------------- */
+
+.sec {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+}
+
+/* etiquetas de sección y de menú: mayúsculas, 11px, 500, tracking 1.4 */
+.sec-label,
+.menu-label {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  color: var(--txt-muted);
+}
+
+/* El feed no debe crecer hasta empujar/aplastar el CTA: se le da un tope de
+   altura con scroll interno. Así el espacio entre feed y CTA (el gap de
+   .screen) queda constante en estado inicial y tras la corrida. */
+.feed {
+  flex: 0 0 auto;   /* no encoger: el feed conserva su alto (tope max-height:200px) y el overflow va al scroll de .screen, en vez de aplastar las filas */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  min-height: 0;
+  /* holgura extra bajo el feed: el resplandor del CTA sube ~16px (box-shadow),
+     más que el gap de .screen (14px); así el glow no toca la última fila.
+     El espacio es idéntico con el feed vacío o lleno. */
+  margin-bottom: 8px;
+}
+
+/* Grupo ACTIVIDAD (etiqueta + #feed) como UNA unidad flex de .screen, para
+   colapsar suave en vez del display:none de antes (corte duro). NO display:flex:
+   debe quedar en block para que la etiqueta apile sobre el feed. El #feed conserva
+   su scroll interno (max-height:200/overflow-y:auto) aparte. */
+.activity-group {
+  flex-shrink: 0;        /* hijo flex de .screen: no encoger (igual que .feed/.agregar-resultado) */
+  overflow: hidden;      /* recorta mientras max-height anima el colapso */
+  max-height: 260px;     /* techo > contenido real (~232: etiqueta + feed[200] + margen); no recorta abierto */
+  transition: max-height 0.4s cubic-bezier(0.3, 0.8, 0.3, 1),
+              opacity 0.35s ease,
+              margin-bottom 0.4s ease;
+}
+/* #feed vacío -> colapsa el grupo entero (etiqueta incluida), animado. Todas las
+   rutas lo vacían con innerHTML="" -> :empty coincide. :has() confirmado en
+   WebView2 >=Chromium120 y WKWebView Mac; degrada seguro. margin-bottom:-14px
+   cancela el gap:14px de .screen MIENTRAS colapsa (patrón #chip-reject), sin franja
+   muerta. Atado al gap:14px de .screen: si ese gap cambia, actualizar. */
+.activity-group:has(#feed:empty) {
+  max-height: 0;
+  opacity: 0;
+  margin-bottom: -14px;
+}
+
+/* Fila del feed (la genera app.js). Aparece con stagger (delay inline desde JS). */
+.feed-row {
+  border-radius: var(--r-row);
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: feed-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.feed-boletin {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--txt);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pills de estado: totalmente redondeadas. */
+.pill {
+  flex-shrink: 0;
+  border-radius: var(--r-pill);
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.pill.is-actualizado {
+  background: var(--pill-neutral-bg);
+  color: var(--pill-neutral-txt);
+}
+.pill.is-aldia {
+  background: var(--pill-muted-bg);
+  color: var(--pill-muted-txt);
+}
+.pill.is-error {
+  background: var(--err-bg);
+  color: var(--err-text);
+}
+.pill.is-procesando {
+  background: var(--err-bg);
+  color: var(--red);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* punto pulsante dentro de la pill "procesando" (spec §4: pulso 1.4s) */
+.pill.is-procesando::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red-grad);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+/* Fila de error expandible (feed o resumen). app.js alterna .is-open.
+   Sin borde: el tinte rojo (--err-bg) es la ÚNICA frontera, así no se
+   apila una segunda línea roja contra el resplandor del CTA ni entre filas. */
+.error-row {
+  border-radius: var(--r-row);
+  background: var(--err-bg);
+  overflow: hidden;
+  animation: feed-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 0.6s ease;
+}
+
+.error-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+
+.error-head .feed-boletin {
+  color: var(--err-text);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--err-text);
+  font-size: 12px;
+  transition: transform 0.4s cubic-bezier(0.3, 0.8, 0.3, 1);   /* rota al abrir (spec §4) */
+}
+.error-row.is-open .chevron {
+  transform: rotate(180deg);
+}
+
+/* detalle: expande por max-height + opacity (spec §4).
+   Tope realista (no un valor enorme) para no animar a través de un rango
+   gigante; max-height empuja las filas de abajo, opacity suaviza el reveal. */
+.error-detail {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  /* SIN padding vertical: max-height:0 no puede comprimir el padding propio, así
+     que un padding-bottom aquí dejaba una banda de ~12px en la fila colapsada.
+     El respiro inferior de 12px vive ahora en el último hijo (.error-shield):
+     cuenta en el scrollHeight (no cambia la medición al cerrar) pero lo recorta
+     el overflow:hidden + max-height:0 al colapsar (sin "piso"). */
+  padding: 0 14px;
+  /* La animación real la maneja app.js midiendo la altura del contenido y
+     fijando un transition inline por dirección (al cerrar, opacity más rápida
+     que altura). Este transition es respaldo y queda neutralizado por
+     prefers-reduced-motion. */
+  transition: max-height 0.4s cubic-bezier(0.3, 0.8, 0.3, 1),
+              opacity 0.18s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.error-row.is-open .error-detail {
+  /* Reposo abierto: cap AMPLIO de seguridad. El valor animado lo mide app.js
+     (altura real), NO se anima hacia este número fijo -> sin "rango muerto"
+     en filas altas; cada fila usa su propia altura. */
+  max-height: 1000px;
+  opacity: 1;
+}
+
+.error-text {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--err-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* escudo verde de tranquilidad: ÚNICO uso del verde.
+   El icono es un <svg> inline que emite app.js (mismo render en todas las
+   máquinas); aquí solo se da el layout y el color de marca. */
+.error-shield {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  /* respiro inferior del panel: vive en este ÚLTIMO hijo (no en .error-detail),
+     para que el padre animado pueda colapsar a 0 sin dejar un "piso". */
+  padding-bottom: 12px;
+  font-size: 12px;
+  color: var(--green);
+}
+.error-shield svg {
+  flex-shrink: 0;
+}
+
+
+/* -------------------------------------------------------------------------
+   13. CTA
+   ------------------------------------------------------------------------- */
+
+.cta {
+  position: relative;
+  flex-shrink: 0;          /* el CTA nunca se comprime cuando el feed se llena */
+  width: 100%;
+  border-radius: var(--r-cta);
+  padding: 15px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: var(--red-grad);
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(255, 51, 85, 0.32);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.35s ease;
+}
+.cta:hover {
+  box-shadow: 0 14px 32px rgba(255, 51, 85, 0.42);
+}
+.cta:active {
+  transform: scale(0.985);             /* press scale */
+}
+.cta:disabled {
+  opacity: 0.5;
+  cursor: default;
+  box-shadow: none;
+}
+
+/* brillo (sheen) que cruza al hover */
+.cta::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+.cta:hover::after {
+  left: 120%;
+}
+
+
+/* -------------------------------------------------------------------------
+   14. DETALLES + LOG
+   ------------------------------------------------------------------------- */
+
+.detalles {
+  border-radius: var(--r-card);
+}
+
+.detalles-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 2px;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  color: var(--txt-muted);
+  user-select: none;
+  /* El gap de 8px summary<->log vive AQUÍ (elemento siempre presente), no en
+     #log: así max-height:0 no deja un margen huérfano que colapse 8px en el
+     último frame. Espaciado abierto idéntico al anterior. */
+  margin-bottom: 8px;
+}
+/* oculta el marcador nativo del <summary> */
+.detalles-summary::-webkit-details-marker {
+  display: none;
+}
+.detalles-summary::marker {
+  content: "";
+}
+.detalles-summary::before {
+  content: "▸ ";
+  display: inline-block;
+  transition: transform 0.3s ease;
+}
+/* El chevron se controla con .is-expanded (clase transitoria que app.js pone
+   al INICIO de abrir y quita al INICIO de cerrar), NO con [open]: [open] debe
+   seguir true durante todo el colapso (para medir/ver #log), así que rotar con
+   él llegaría tarde. Con .is-expanded el chevron rota en sincronía. */
+.detalles.is-expanded .detalles-summary::before {
+  transform: rotate(90deg);
+}
+
+.log {
+  /* sin margin-top: el espaciado pasó a .detalles-summary (margin-bottom),
+     fuera del elemento animado -> al colapsar a max-height:0 no queda margen
+     que provoque el salto de 8px al final. */
+  max-height: 160px;
+  overflow-y: auto;
+  border-radius: var(--r-card);
+  background: var(--log-bg);
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--txt-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  /* sin transition aquí: animateHeight siempre fija el transition inline
+     (max-height + opacity + padding), que prevalece; este era código muerto. */
+}
+
+
+/* -------------------------------------------------------------------------
+   15. PANTALLA DE RESUMEN
+   ------------------------------------------------------------------------- */
+
+.summary-header {
+  gap: 12px;
+}
+
+.back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-btn);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--txt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--glass);
+  border: 1px solid var(--glass-border);
+  transition: background-color 0.2s ease, border-color 0.6s ease, transform 0.15s ease;
+}
+.back-btn:hover {
+  background-color: var(--glass-hover);
+}
+.back-btn:active {
+  transform: scale(0.94);
+}
+
+.summary-header .title {
+  flex: 1 1 auto;
+}
+
+.summary-meta {
+  font-size: 12px;
+  color: var(--txt-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* estado vacío (sin cambios ni errores) */
+.summary-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--txt-muted);
+  font-size: 14px;
+}
+
+/* bloque de sección dentro del resumen ("Cambios" / "Errores") */
+.summary-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.summary-block-title {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  color: var(--txt-muted);
+}
+
+/* tarjeta de cambio (un boletín actualizado) */
+.change-card {
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: var(--glass);
+  border: 1px solid var(--glass-border);
+  transition: background-color 0.6s ease, border-color 0.6s ease;
+}
+.change-boletin {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--txt);
+}
+.change-title {
+  font-size: 12px;
+  color: var(--txt-muted);
+  line-height: 1.4;
+}
+.change-line {
+  font-size: 12px;
+  color: var(--txt);
+}
+/* flecha "anterior -> nuevo" dentro de una línea de cambio */
+.change-arrow {
+  color: var(--red);
+  margin: 0 6px;
+}
+
+/* píldora "Nuevo" en tarjetas de boletines recién agregados (familia rojo/acento) */
+.change-nuevo-badge {
+  display: inline-block;
+  align-self: flex-start;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: var(--red, #FF3355);
+  background: rgba(255, 51, 85, 0.12);
+  border: 1px solid rgba(255, 51, 85, 0.25);
+}
+
+/* Panel de confirmación "Solo agregar y rellenar" (#agregar-resultado). Reusa el
+   layout de .summary-block y el vocabulario de despliegue de .chip-reject.
+   Las tarjetas internas reusan .change-card/.change-nuevo-badge. */
+.agregar-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  /* No encoger: es hijo flex de .screen; sin esto, en ventana corta flexbox lo
+     comprime y su overflow:hidden recorta la tarjeta. El overflow va al scroll de
+     .screen (mismo patrón que .feed). max-height:0 sigue plegándolo (cap explícito
+     gana sobre flex-basis), así la animación de colapso no se ve afectada. */
+  flex-shrink: 0;
+  /* Plegado por defecto; se despliega al agregarse la clase .is-shown (JS).
+     Mismo vocabulario de despliegue que .chip-reject. */
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.45s cubic-bezier(0.3, 0.8, 0.3, 1),
+              opacity 0.35s ease,
+              margin 0.4s ease;
+}
+.agregar-resultado.is-shown {
+  max-height: 600px;   /* tope amplio: el contenido real es menor; permite el unfold */
+  opacity: 1;
+}
+/* Estado inicial duro: el atributo hidden de index.html lo oculta (display:none)
+   hasta que JS lo gestiona (quita hidden y agrega .is-shown para el despliegue). */
+.agregar-resultado[hidden] {
+  display: none;
+}
+
+/* Nota tenue bajo las tarjetas ("los datos se rellenaron…"). */
+.agregar-resultado-nota {
+  font-size: 12px;
+  color: var(--txt-muted);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+/* Encabezado verde "listo" del panel "Solo agregar y rellenar" (app.js lo arma
+   con disco-check + título + subtítulo). Verde del escudo de restauración (#4FD08A). */
+.agregar-resultado-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+/* Disco verde con el check (señal "listo/seguro", mismo verde del escudo de restauración). */
+.agregar-resultado-check {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(79, 208, 138, 0.16);
+  color: #4FD08A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.agregar-resultado-titulo {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--txt);
+  line-height: 1.2;
+}
+.agregar-resultado-sub {
+  font-size: 11.5px;
+  color: #4FD08A;
+  font-weight: 500;
+  margin-top: 1px;
+}
+
+/* Tarjeta de boletín recién agregado: tinte verde "nuevo/seguro" en vez del glass
+   neutro, MÁS entrada escalonada (el delay por tarjeta lo pone app.js inline, igual
+   que el feed) para que no aparezcan de golpe. Una sola regla: tinte + stagger. */
+.change-card.es-agregado {
+  background: rgba(79, 208, 138, 0.07);
+  border-color: rgba(79, 208, 138, 0.22);
+  opacity: 0;
+  transform: translateY(8px);
+  animation: agregado-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+@keyframes agregado-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Badge "Nuevo" en verde (en vez del rojo .change-nuevo-badge) para estas tarjetas. */
+.badge-agregado {
+  display: inline-block;
+  align-self: flex-start;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #4FD08A;
+  background: rgba(79, 208, 138, 0.12);
+  border: 1px solid rgba(79, 208, 138, 0.25);
+}
+
+
+/* -------------------------------------------------------------------------
+   16. MENÚ DESPLEGABLE + SEGMENTADOS
+   ------------------------------------------------------------------------- */
+
+.menu-panel {
+  position: absolute;
+  top: 64px;
+  right: 18px;
+  z-index: 30;
+  width: 244px;
+  border-radius: var(--r-menu);
+  background-color: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4);
+  backdrop-filter: blur(var(--blur)) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  transform-origin: top right;
+  transform: scale(1);
+  opacity: 1;
+  /* abre con escala .94 -> 1 y cierra igual a la inversa (~.25-.3s) */
+  transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.6s ease, border-color 0.6s ease;
+}
+
+/* oculto por defecto vía clase. visibility:hidden lo saca del foco/tab una
+   vez terminado el tween (app.js pone is-hidden en transitionend del cierre). */
+.menu-panel.is-hidden {
+  opacity: 0;
+  transform: scale(0.94);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* cerrándose: mismo destino visual que is-hidden PERO sigue visible para que
+   el tween de salida se vea; app.js añade is-hidden al acabar. */
+.menu-panel.is-closing {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+/* stagger de los hijos SOLO al abrir (no mientras cierra, o repetiría la
+   entrada). spec: .07/.12/.17/.22/.27s */
+.menu-panel:not(.is-hidden):not(.is-closing) > * {
+  animation: menu-stagger 0.26s ease both;
+}
+.menu-panel:not(.is-hidden):not(.is-closing) > *:nth-child(1) { animation-delay: 0.07s; }
+.menu-panel:not(.is-hidden):not(.is-closing) > *:nth-child(2) { animation-delay: 0.12s; }
+.menu-panel:not(.is-hidden):not(.is-closing) > *:nth-child(3) { animation-delay: 0.17s; }
+.menu-panel:not(.is-hidden):not(.is-closing) > *:nth-child(4) { animation-delay: 0.22s; }
+.menu-panel:not(.is-hidden):not(.is-closing) > *:nth-child(5) { animation-delay: 0.27s; }
+
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* segmentado: pista relativa, glide absoluto, opciones encima */
+.seg {
+  position: relative;
+  display: flex;
+  border-radius: var(--r-seg);
+  background: var(--seg-track);
+  padding: 3px;
+}
+
+.seg-opt {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  text-align: center;
+  padding: 7px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--txt-muted);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color 0.32s ease;
+}
+.seg-opt.is-active {
+  color: #FFFFFF;
+}
+
+/* glide: pastilla roja que se mueve bajo la opción activa.
+   app.js fija left y width en línea. Desliza SIN rebote (spec §4: .32s). */
+.glide {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: 0;
+  border-radius: var(--r-glide);
+  background: var(--red-grad);
+  box-shadow: 0 4px 12px rgba(255, 51, 85, 0.34);
+  transition: left 0.32s ease, width 0.32s ease;
+  z-index: 0;
+}
+
+.menu-divider {
+  height: 1px;
+  background: var(--glass-border);
+}
+
+.menu-item {
+  text-align: left;
+  border-radius: var(--r-btn);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--txt);
+  transition: background-color 0.2s ease;
+}
+.menu-item:hover {
+  background-color: var(--glass-hover);
+}
+
+
+/* -------------------------------------------------------------------------
+   17. SPLASH
+   ------------------------------------------------------------------------- */
+/* Overlay a pantalla completa sobre fondo navy. app.js dispara la salida
+   añadiendo .is-hidden; aquí se definen las animaciones de entrada y el
+   crossfade de salida (spec §5.1). */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;                             /* base mínima; la línea sube aún más con su margin */
+  opacity: 1;
+  transition: opacity 0.5s ease;        /* crossfade de salida (~1.9s total) */
+}
+.splash.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-logo {
+  /* El PNG es 500x500 con ~223px transparentes BAJO el wordmark centrado.
+     En vez de empujar la línea con margin, RECORTAMOS la banda muerta:
+     object-fit cover + position center muestra solo la franja del wordmark
+     (está centrado verticalmente), y lo hace render más grande. */
+  width: 320px;                         /* foco cómodo: el wordmark render ~257px de ancho */
+  max-width: 80vw;
+  height: 56px;                         /* ventana de recorte ~= franja del wordmark + pad */
+  object-fit: cover;
+  object-position: center;
+  /* logo aparece y escala 82% -> 100% entre 0 y 1.15s (spec §5.1) */
+  animation: splash-logo 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.redline {
+  width: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--red-grad);
+  /* sin margin negativo: con la banda recortada, el gap:6px del .splash ya
+     deja la línea casi pegada al wordmark. */
+  margin-top: 0;
+  /* la línea crece entre 0.8s y 1.45s */
+  animation: splash-redline 0.65s ease 0.8s both;
+}
+
+
+/* -------------------------------------------------------------------------
+   17b. SCROLLBARS
+   ------------------------------------------------------------------------- */
+/* Astilla glass fina y temática en lugar del gris crudo del SO. El thumb es
+   un velo claro translúcido (menos opaco que los paneles glass) que cambia
+   con el modo vía --scroll-thumb. NOTA: WebView2/WebKit pueden renderizarlo
+   algo distinto a Chrome; la meta es "no gris del SO", no pixel-perfect. */
+
+.feed::-webkit-scrollbar,
+.log::-webkit-scrollbar,
+.summary-body::-webkit-scrollbar,
+.screen::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.feed::-webkit-scrollbar-track,
+.log::-webkit-scrollbar-track,
+.summary-body::-webkit-scrollbar-track,
+.screen::-webkit-scrollbar-track {
+  background: transparent;
+}
+.feed::-webkit-scrollbar-thumb,
+.log::-webkit-scrollbar-thumb,
+.summary-body::-webkit-scrollbar-thumb,
+.screen::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 8px;
+  /* borde transparente con background-clip -> el thumb se ve aún más fino */
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.feed::-webkit-scrollbar-thumb:hover,
+.log::-webkit-scrollbar-thumb:hover,
+.summary-body::-webkit-scrollbar-thumb:hover,
+.screen::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+}
+
+/* Firefox (por si el motor lo soporta): equivalente fino y temático. */
+.feed,
+.log,
+.summary-body,
+.screen {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+
+/* -------------------------------------------------------------------------
+   18. ANIMACIONES (KEYFRAMES)
+   ------------------------------------------------------------------------- */
+
+/* punto "procesando": pulso suave 1.4s */
+@keyframes pulse {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  50%      { opacity: 0.4; transform: scale(0.7); }
+}
+
+/* entrada de filas del feed: sube y aparece */
+@keyframes feed-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* stagger de los ítems del menú al abrir */
+@keyframes menu-stagger {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* logo del splash: fade + escala 82% -> 100% */
+@keyframes splash-logo {
+  from { opacity: 0; transform: scale(0.82); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* línea roja del splash: crece en ancho (más angosta que el logo -> subrayado) */
+@keyframes splash-redline {
+  from { width: 0; }
+  to   { width: 200px; }
+}
+
+
+/* -------------------------------------------------------------------------
+   19. ACCESIBILIDAD
+   ------------------------------------------------------------------------- */
+/* Si el usuario pide menos movimiento, se neutralizan animaciones y
+   transiciones (la herramienta sigue siendo plenamente usable). */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

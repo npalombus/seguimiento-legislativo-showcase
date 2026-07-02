@@ -1,9 +1,12 @@
 name: Build Windows EXE
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
+
+# Permiso necesario para que la Action pueda crear/actualizar un GitHub Release
+# (los Releases NO cuentan contra la cuota de "artifacts" y no expiran).
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -20,23 +23,83 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install requests==2.32.3 openpyxl==3.1.5 customtkinter==5.2.2 pillow==12.2.0 pyinstaller==6.20.0
+          pip install -r requirements.txt
 
       - name: Convert PNG icon to ICO
         run: |
           python -c "from PIL import Image; img = Image.open('assets/app_icon.png'); img.save('assets/app_icon.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(32,32),(16,16)])"
+
+      # --- WebView2 runtime fijo (versión 148) -------------------------------
+      # Descarga el .cab del runtime WebView2 de versión fija (subido como asset
+      # de un GitHub Release de ESTE repo, tag "webview2-runtime"), lo extrae, y
+      # aplana el contenido a assets/webview2_runtime/ para que msedgewebview2.exe
+      # quede directamente ahí. El paso "Build EXE" luego lo empaqueta vía el
+      # --add-data "assets;assets" que ya existe. app.py apunta WEBVIEW2_RUNTIME_PATH
+      # a esa carpeta (solo en Windows). Esto evita que una auto-actualización de
+      # WebView2 rompa la app — clave para software sin mantención.
+      - name: Download & bundle WebView2 fixed-version runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download webview2-runtime `
+            --repo ${{ github.repository }} `
+            --pattern "*.cab" `
+            --output "wv2.cab"
+          New-Item -ItemType Directory -Force -Path "wv2_extract" | Out-Null
+          expand "wv2.cab" -F:* "wv2_extract\" | Out-Null
+          # El .cab extrae a una subcarpeta versionada; encontrar la que contiene
+          # msedgewebview2.exe y copiar TODO su contenido a assets/webview2_runtime\
+          $runtimeDir = (Get-ChildItem -Recurse -Path "wv2_extract" -Filter "msedgewebview2.exe").Directory.FullName
+          if (-not $runtimeDir) { throw "msedgewebview2.exe no encontrado en el .cab extraido" }
+          New-Item -ItemType Directory -Force -Path "assets/webview2_runtime" | Out-Null
+          Copy-Item -Path "$runtimeDir\*" -Destination "assets/webview2_runtime" -Recurse -Force
+          # Verificacion: el .exe debe quedar directamente en assets/webview2_runtime\
+          if (-not (Test-Path "assets/webview2_runtime/msedgewebview2.exe")) {
+            throw "Bundle fallido: assets/webview2_runtime/msedgewebview2.exe no existe"
+          }
+          Write-Host "WebView2 runtime empaquetado OK en assets/webview2_runtime/"
 
       - name: Build EXE
         run: |
           pyinstaller --onefile --windowed `
             --name "Seguimiento_Legislativo" `
             --icon=assets/app_icon.ico `
+            --hidden-import clr `
             --add-data "assets;assets" `
-            src/gui_app.py
+            --add-data "src/web;src/web" `
+            src/app.py
 
-      - name: Upload EXE artifact
-        uses: actions/upload-artifact@v4
+      - name: Build DEBUG EXE (console)
+        run: |
+          pyinstaller --onefile `
+            --name "Seguimiento_Legislativo_DEBUG" `
+            --icon=assets/app_icon.ico `
+            --hidden-import clr `
+            --add-data "assets;assets" `
+            --add-data "src/web;src/web" `
+            src/app.py
+
+      # --- Publicar los .exe como assets de un GitHub Release "latest" --------
+      # Reemplaza los antiguos pasos de upload-artifact. Un Release rodante con
+      # tag fijo "latest": cada push a main actualiza ESE mismo release, así el
+      # link de descarga NUNCA cambia. Los Releases no expiran ni consumen la
+      # cuota de artifacts (que es lo que bloqueaba los builds #49–51).
+      # prerelease:true lo marca como "no-oficial" para distinguirlo de releases
+      # versionados que quieras cortar a mano más adelante (p.ej. v1.0).
+      - name: Publish EXEs to "latest" Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Seguimiento_Legislativo
-          path: dist/Seguimiento_Legislativo.exe
-          retention-days: 30
+          tag_name: latest
+          name: "Última compilación (latest)"
+          body: |
+            Compilación automática del último push a `main`.
+            Commit: ${{ github.sha }}
+
+            - **Seguimiento_Legislativo.exe** — la app (sin consola).
+            - **Seguimiento_Legislativo_DEBUG.exe** — versión con consola para diagnóstico.
+
+            Este release se sobrescribe en cada build. Para una versión fija, cortar un release versionado aparte.
+          prerelease: true
+          files: |
+            dist/Seguimiento_Legislativo.exe
+            dist/Seguimiento_Legislativo_DEBUG.exe
