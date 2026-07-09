@@ -28,8 +28,16 @@ def _mostrar_error_inicio(mensaje):
     # 1. Log a archivo (best-effort).
     try:
         import datetime
-        base = sys.executable if getattr(sys, "frozen", False) else __file__
-        ruta_log = os.path.join(os.path.dirname(base), "error_inicio.log")
+        if sys.platform == "darwin":
+            # En un .app empaquetado, junto-al-ejecutable = DENTRO del bundle, que
+            # bajo App Translocation (app en cuarentena) es un montaje de SOLO LECTURA
+            # → el open() falla y el log se pierde. ~/Library/Logs/ siempre es escribible.
+            ruta_log = os.path.join(
+                os.path.expanduser("~/Library/Logs"), "error_inicio.log"
+            )
+        else:
+            base = sys.executable if getattr(sys, "frozen", False) else __file__
+            ruta_log = os.path.join(os.path.dirname(base), "error_inicio.log")
         with open(ruta_log, "a", encoding="utf-8") as f:
             f.write(f"\n--- {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ---\n{mensaje}\n")
     except Exception:
@@ -42,6 +50,18 @@ def _mostrar_error_inicio(mensaje):
             ctypes.windll.user32.MessageBoxW(
                 0, mensaje, "Seguimiento Legislativo — Error al iniciar", 0x10
             )
+        elif sys.platform == "darwin":
+            # En un .app (--windowed) stderr no se ve; osascript muestra un cuadro
+            # nativo. json.dumps escapa comillas/acentos/saltos del traceback para
+            # que la cadena AppleScript nunca se rompa. ensure_ascii=False: AppleScript
+            # no entiende \uXXXX (probado con osascript), pero sí UTF-8 literal.
+            import json, subprocess
+            script = (
+                "display dialog " + json.dumps(mensaje, ensure_ascii=False) +
+                ' with title "Seguimiento Legislativo — Error al iniciar"'
+                ' buttons {"OK"} with icon stop'
+            )
+            subprocess.run(["osascript", "-e", script])
         else:
             print(mensaje, file=sys.stderr)
     except Exception:
